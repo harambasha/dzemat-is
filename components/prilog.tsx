@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { veziPrilog } from '@/app/akcije';
 import { Ikona } from './ikone';
 import { useObavijest } from './osnova';
+import { Pregled } from './pregled';
 
 const MAX = 4 * 1024 * 1024, CILJ = 1024 * 1024;
 /** Smanjuje sliku na telefonu: duža strana 2000 px, cilj do 1 MB, nikad preko 4 MB. Time se gube i podaci o lokaciji. */
@@ -39,7 +40,7 @@ export function Prilog({ ids, set, na }: { ids: string[]; set?: (ids: string[]) 
     try { const p = await posalji(await smanji(f)); if (na) { const r = await veziPrilog(p.id, na); if (!r.ok) throw new Error(r.greska); put.refresh(); javi({ tekst: 'Slika je dodana.' }); } else set?.([...ids, p.id]); } catch (e) { setG(e instanceof TypeError ? 'Nema interneta. Unos možete sačuvati i bez slike.' : (e as Error).message); }
     setCeka(false); if (ref.current) ref.current.value = '';
   }
-  return <div className="prilog">{ids.map((i) => <div key={i} className="slicica"><a href={`/api/prilozi/${i}`} target="_blank" rel="noreferrer"><Slicica id={i} /></a>{set && <button type="button" className="krug" aria-label="Ukloni sliku" onClick={() => set(ids.filter((x) => x !== i))}><Ikona n="x" v={16} /></button>}</div>)}
+  return <div className="prilog">{ids.map((i) => <div key={i} className="slicica"><Pregled url={`/api/prilozi/${i}`} naslov="Slika" oznaka="Otvori sliku" klasa="slicica-d"><Slicica id={i} /></Pregled>{set && <button type="button" className="krug" aria-label="Ukloni sliku" onClick={() => set(ids.filter((x) => x !== i))}><Ikona n="x" v={16} /></button>}</div>)}
     <button type="button" className="dugme" disabled={ceka} onClick={() => ref.current?.click()}><Ikona n="kamera" v={22} />{ceka ? 'Šaljem sliku…' : ids.length ? 'Još jedna slika' : 'Uslikaj ili izaberi'}</button>
     <input ref={ref} type="file" accept="image/*,application/pdf,.heic" hidden onChange={(e) => uzmi(e.target.files?.[0])} />
     {greska && <p className="greska" role="alert">{greska} <button type="button" className="veza" onClick={() => uzmi(zadnja.current)}>Ponovo</button></p>}</div>;

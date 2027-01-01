@@ -7,9 +7,10 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "node scripts/pdf-radnik.mjs && next dev",
+    "prebuild": "node scripts/pdf-radnik.mjs",
     "build": "next build",
-    "vercel-build": "node scripts/migracije.mjs && next build",
+    "vercel-build": "node scripts/migracije.mjs && node scripts/pdf-radnik.mjs && next build",
     "start": "next start",
     "db:migracije": "node scripts/migracije.mjs",
     "tipovi": "tsc --noEmit",
@@ -20,6 +21,7 @@
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "next": "^16.5.3",
+    "pdfjs-dist": "^6.5.438",
     "postgres": "^4.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

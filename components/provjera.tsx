@@ -7,9 +7,10 @@ import type { Odluka } from '@/lib/poslovi/provjere';
 import { km, punoIme } from '@/lib/format';
 import { Ikona } from './ikone';
 import { List, useRadnja } from './osnova';
+import { Pregled } from './pregled';
 import { Stanje } from './ui';
 export type Prov = { id: number; vrsta: string; grupa: number | null; godina: number | null; iznos: number | null; opis: string; domacinstvo_id: number; redni_broj: number; podruznica: string; prezime: string; otac: string; supruga: boolean; ime: string; napomena: string; slika: string | null; stare: number[]; god: { godina: number; stanje: string }[] };
-function Papir({ id }: { id: string | null }) { return id ? <List dugme={<><Ikona n="kamera" v={18} />Papir</>} naslov="Papirni spisak" klasa="veza">{() => <a href={`/api/prilozi/${id}`} target="_blank" rel="noreferrer"><img src={`/api/prilozi/${id}`} alt="Fotografija papirnog spiska" style={{ width: '100%', borderRadius: 12 }} /><p className="sitno">Dodirnite za punu veličinu.</p></a>}</List> : null; }
+function Papir({ id }: { id: string | null }) { return id ? <Pregled url={`/api/prilozi/${id}`} naslov="Papirni spisak" klasa="veza"><Ikona n="kamera" v={18} />Papir</Pregled> : null; }
 const Glava = ({ p }: { p: Prov }) => <div className="por-g"><span className="rb">{p.redni_broj}</span><div><Link href={`/clanovi/${p.domacinstvo_id}`}><b>{punoIme(p)}</b></Link><br /><small>{p.podruznica}{p.napomena ? ` · ${p.napomena}` : ''}</small></div><Papir id={p.slika} /></div>;
 export function ProvjeraKartica({ p }: { p: Prov }) {
   const { pokreni, ceka, greska } = useRadnja(), r = useRouter(), [iz, setIz] = useState(p.vrsta === 'nedostaje_iznos' ? '60' : '');

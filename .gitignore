@@ -14,3 +14,4 @@ next-env.d.ts
 *.heic
 /podaci
 test-rezultati
+public/pdf.worker.min.mjs
