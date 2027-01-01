@@ -7,9 +7,9 @@ import { obrisi, spremi } from '@/lib/pohrana';
 export const POST = (r: Request) => odgovor(async () => {
   istiIzvor(r);
   const k = await traziRadnju('unos'), f = (await r.formData());
-  const d = f.get('slika'), izvorna = String(f.get('izvorna') ?? '');
+  const d = f.get('slika'), naziv = String(f.get('izvorna') ?? ''), broj = /^IMG_(\d{1,6})\.(jpe?g|png|hei[cf])$/i.exec(naziv)?.[1], izvorna = broj ? `IMG_${broj}.jpeg` : '';
   if (!(d instanceof File) || d.size > 4 * 1024 * 1024) throw new Greska('Slika je veća od 4 MB.');
-  if (izvorna && (k.uloga !== 'admin' || !/^IMG_\d+\.jpe?g$/i.test(izvorna))) throw new Greska('Naziv fotografije spiska nije ispravan.');
+  if (naziv && (k.uloga !== 'admin' || !izvorna)) throw new Greska('Naziv fotografije spiska nije ispravan.');
   const b = Buffer.from(await d.arrayBuffer());
   const tip = b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b.subarray(0, 5).toString() === '%PDF-' ? 'application/pdf' : null;
   if (!tip) throw new Greska('Dozvoljene su slike i PDF.');
