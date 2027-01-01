@@ -13,6 +13,20 @@ export function provjeriDatoteku(x: unknown): Red[] {
     throw new Greska('Ovo nije ispravna datoteka vazife_uvoz.json.');
   return x as Red[];
 }
+/**
+ * Spisak je prepisan dok je za sve godine pisalo 60 KM. Ovdje se usklađuje s iznosima iz postavki:
+ * ko nije platio duguje važeći iznos, ko je platio ostaje plaćen, a višak je samo ono preko važećeg iznosa.
+ */
+export function uskladi(redovi: Red[], cijene: Map<number, number>): Red[] {
+  const osnova = cijene.get(2026) ?? 60;
+  return redovi.map((r) => {
+    if (r.godine.some((g) => g.zaduzenje != null && g.zaduzenje !== osnova)) return r; // poseban iznos
+    const godine = r.godine.map((g) => { const c = cijene.get(g.godina) ?? osnova; return c === osnova ? g : { ...g, zaduzenje: g.placeno && g.uplaceno && g.uplaceno >= (g.zaduzenje ?? osnova) ? Math.min(g.uplaceno, c) : c }; });
+    const visak = (god?: number) => { const g = godine.find((x) => x.godina === god); return (g?.uplaceno ?? 0) - (g?.zaduzenje ?? 0); };
+    return { ...r, godine, provjere: r.provjere.filter((p) => p.vrsta !== 'visak' || visak(p.godina) > 0).map((p) => (p.vrsta === 'visak' ? { ...p, iznos: visak(p.godina) } : p)) };
+  });
+}
+export const cijene = async (tx: Tx) => new Map((await tx`select godina, iznos from iznosi_po_godini`).map((x) => [x.godina as number, Number(x.iznos)]));
 /** Zbirovi za provjeru prije uvoza, isti račun kao u kontrolnoj tabeli. */
 export function sazetak(redovi: Red[], godina = 2026) {
   const m = new Map<string, { podruznica: string; redova: number; platilo: number; nije: number; naplaceno: number; nenaplaceno: number }>();
@@ -40,7 +54,8 @@ async function umetni(tx: Tx, tabela: string, redovi: Record<string, unknown>[])
   for (let i = 0; i < redovi.length; i += 500) out.push(...((await tx`insert into ${tx(tabela)} ${tx(redovi.slice(i, i + 500) as never)} returning *`) as never as Record<string, never>[]));
   return out as unknown as Record<string, any>[]; // eslint-disable-line
 }
-export async function uvezi(tx: Tx, k: number, svi: Red[]) {
+export async function uvezi(tx: Tx, k: number, spisak: Red[]) {
+  const svi = uskladi(spisak, await cijene(tx));
   await tx`select pg_advisory_xact_lock(91827)`;
   const nazivi = [...new Set(svi.map((r) => r.podruznica))];
   for (const [i, n] of nazivi.entries()) await tx`insert into podruznice (naziv, red) values (${n}, ${i + 1}) on conflict do nothing`;
@@ -63,7 +78,7 @@ export async function uvezi(tx: Tx, k: number, svi: Red[]) {
     const d = id.get(r.izvorni_id)!;
     const star = odavde.get(r.izvorni_id);
     const god = new Map<number, { iznos: number | null; oz: boolean }>();
-    const pos = r.godine.find((g) => g.zaduzenje != null && g.zaduzenje !== base);
+    const pos = spisak.find((x) => x.izvorni_id === r.izvorni_id)!.godine.find((g) => g.zaduzenje != null && g.zaduzenje !== base);
     if (pos) posebni.push({ domacinstvo_id: d, iznos: pos.zaduzenje, od_godine: Math.min(...r.godine.map((g) => g.godina)), razlog: 'Sa spiska' });
     for (const g of r.godine) {
       const bez = g.placeno && g.uplaceno == null;

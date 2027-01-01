@@ -7,7 +7,7 @@ process.env.DATABASE_URL = url;
 import { baza, transakcija } from '@/lib/db';
 import * as P from '@/lib/poslovi/porodice';
 import * as N from '@/lib/poslovi/novac';
-import { godineDuga, provjeriDatoteku, sazetak, uvezi, type Red } from '@/lib/poslovi/uvoz';
+import { cijene, godineDuga, provjeriDatoteku, sazetak, uskladi, uvezi, type Red } from '@/lib/poslovi/uvoz';
 import { rijesiProvjere } from '@/lib/poslovi/provjere';
 import { izvjestaj, IZVJESTAJI } from '@/lib/poslovi/izvjestaji';
 import { filterIzvjestaja } from '@/lib/filteri';
@@ -26,7 +26,7 @@ const z = async (dom: number, g = G) => (await sql`select * from v_zaduzenja whe
 const racun = async (id: number) => Number((await sql`select stanje from v_racuni where id=${id}`)[0].stanje);
 
 describe('pravila', () => {
-  beforeAll(async () => { await ocisti(); pod = (await sql`insert into podruznice (naziv) values ('Gornja') returning id`)[0].id; const r = await sql`select id from racuni order by id`; kasa = r[0].id; banka = r[1].id; });
+  beforeAll(async () => { await ocisti(); await sql`update iznosi_po_godini set iznos = 60`; pod = (await sql`insert into podruznice (naziv) values ('Gornja') returning id`)[0].id; const r = await sql`select id from racuni order by id`; kasa = r[0].id; banka = r[1].id; });
   it('čita i piše iznose', () => { expect(procitajIznos('1.250,50')).toBe(1250.5); expect(procitajIznos('60')).toBe(60); expect(procitajIznos('1.250')).toBe(1250); expect(procitajIznos('abc')).toBeNaN(); expect(km(35050)).toBe('35.050 KM'); });
   it('lozinka', async () => { const h = await napraviLozinku('tajna-lozinka'); expect(await provjeriLozinku('tajna-lozinka', h)).toBe(true); expect(await provjeriLozinku('druga', h)).toBe(false); expect(await provjeriLozinku('x', null)).toBe(false); });
   it('djelimična pa puna uplata, pa storno', async () => {
@@ -72,21 +72,22 @@ describe('pravila', () => {
 });
 const dat = process.env.UVOZ_JSON;
 describe.skipIf(!dat)('uvoz stvarnog spiska (lokalno, izvan Gita)', () => {
-  let svi: Red[];
-  beforeAll(async () => { await ocisti(); svi = provjeriDatoteku(JSON.parse(fs.readFileSync(dat!, 'utf8'))); });
+  let svi: Red[], sirovi: Red[];
+  beforeAll(async () => { await ocisti(); sirovi = provjeriDatoteku(JSON.parse(fs.readFileSync(dat!, 'utf8'))); svi = uskladi(sirovi, await cijene(sql)); });
   it('zbirovi u bazi jednaki su zbirovima datoteke', async () => {
     const vrijedi = svi.filter((r) => !['premjesten', 'precrtan'].includes(r.status)).length;
-    expect((await transakcija((tx) => uvezi(tx, K, svi))).dodano).toBe(vrijedi);
+    expect((await transakcija((tx) => uvezi(tx, K, sirovi))).dodano).toBe(vrijedi);
     for (const g of [2026, 2027, 2028]) {
       const baz = new Map((await rekapitulacija(sql, g)).map((x) => [x.naziv, x]));
       for (const x of sazetak(svi, g)) expect(baz.get(x.podruznica)).toMatchObject({ platilo: x.platilo, nije: x.nije, naplaceno: x.naplaceno, nenaplaceno: x.nenaplaceno });
     }
     expect((await sql`select count(*)::int as n from provjere where not rijeseno`)[0].n).toBe(svi.reduce((a, r) => a + (['premjesten', 'precrtan'].includes(r.status) ? 0 : r.provjere.length), 0));
     expect((await sql`select count(*)::int as n from transakcije`)[0].n).toBe(0);
-    expect((await transakcija((tx) => uvezi(tx, K, svi))).dodano).toBe(0);
+    expect((await transakcija((tx) => uvezi(tx, K, sirovi))).dodano).toBe(0);
   });
-  it('višak za sljedeću godinu, grupno', async () => {
-    const prije = (await sql`select sum(ukupno) as n from uplate`)[0].n, ids = (await sql`select id from provjere where vrsta='visak'`).map((r) => r.id); await transakcija((tx) => rijesiProvjere(tx, K, ids, 'sljedeca'));
-    expect((await sql`select count(*)::int as n from uplata_stavke where vrsta='nerasporedjeno'`)[0].n).toBe(0); expect((await sql`select sum(ukupno) as n from uplate`)[0].n).toBe(prije);
+  it('80 KM za 2027. i 2028. je cijela vazifa, bez viška', async () => {
+    expect((await sql`select count(*)::int as n from provjere where vrsta='visak'`)[0].n).toBe(0);
+    expect((await sql`select count(*)::int as n from uplata_stavke where vrsta='nerasporedjeno'`)[0].n).toBe(0);
+    expect((await sql`select count(*)::int as n from uplate u join uplata_stavke s on s.uplata_id=u.id join v_zaduzenja z on z.id=s.zaduzenje_id where z.godina > 2026 and z.stanje <> 'placeno'`)[0].n).toBe(0);
   });
 });

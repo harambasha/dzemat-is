@@ -13,7 +13,7 @@ export type Prov = { id: number; vrsta: string; grupa: number | null; godina: nu
 function Papir({ id }: { id: string | null }) { return id ? <Pregled url={`/api/prilozi/${id}`} naslov="Papirni spisak" klasa="veza"><Ikona n="kamera" v={18} />Papir</Pregled> : null; }
 const Glava = ({ p }: { p: Prov }) => <div className="por-g"><span className="rb">{p.redni_broj}</span><div><Link href={`/clanovi/${p.domacinstvo_id}`}><b>{punoIme(p)}</b></Link><br /><small>{p.podruznica}{p.napomena ? ` · ${p.napomena}` : ''}</small></div><Papir id={p.slika} /></div>;
 export function ProvjeraKartica({ p }: { p: Prov }) {
-  const { pokreni, ceka, greska } = useRadnja(), r = useRouter(), [iz, setIz] = useState(p.vrsta === 'nedostaje_iznos' ? '60' : '');
+  const { pokreni, ceka, greska } = useRadnja(), r = useRouter(), [iz, setIz] = useState('');
   const B = ({ o, t, g }: { o: Odluka; t: string; g?: boolean }) => <button className={'dugme malo' + (g ? ' glavno' : '')} disabled={ceka} onClick={() => pokreni(() => rijesi([p.id], o, o === 'iznos' ? iz : undefined), () => r.refresh(), 'Riješeno.')}>{t}</button>;
   const unos = (mj: string) => <input inputMode="decimal" aria-label={mj} placeholder={mj} value={iz} onChange={(e) => setIz(e.target.value)} style={{ flex: '1 1 130px', width: 'auto', minHeight: 40 }} />;
   return <div className="kartica" style={ceka ? { opacity: .5 } : undefined}><Glava p={p} /><p>{p.vrsta === 'visak' ? <>Za {p.godina}. je plaćeno <b>{km(p.iznos)}</b> više od vazife.</> : p.opis}{p.vrsta === 'stari_dug_bez_iznosa' && p.stare.length > 0 && <>. Dug za: <b>{p.stare.join(', ')}</b>.</>}</p>
