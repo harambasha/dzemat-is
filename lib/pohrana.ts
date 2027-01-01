@@ -1,9 +1,10 @@
 import 'server-only';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { okolina } from './veza.mjs';
 /** Slike uplatnica: Supabase Storage (privatna kanta) ili lokalna mapa pri razvoju. */
-const url = () => process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-const kljuc = () => process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+const url = () => okolina('SUPABASE_URL');
+const kljuc = () => okolina('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY');
 const KANTA = 'prilozi', MAPA = path.join(process.cwd(), '.pohrana');
 const udaljeno = () => { if (url() && kljuc()) return true; if (process.env.VERCEL) throw new Error('Nedostaje SUPABASE_URL ili SUPABASE_SERVICE_ROLE_KEY.'); return false; };
 const zaglavlja = () => ({ apikey: kljuc()!, authorization: `Bearer ${kljuc()}` });

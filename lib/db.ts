@@ -1,9 +1,10 @@
 import postgres from 'postgres';
+import { adresaBaze } from './veza.mjs';
 
 const g = globalThis as unknown as { _sql?: postgres.Sql };
 
 function napravi() {
-  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  const url = adresaBaze('DATABASE_URL', 'POSTGRES_URL');
   if (!url) throw new Error('Nedostaje DATABASE_URL.');
   return postgres(url, {
     max: 5, idle_timeout: 20, connect_timeout: 10, prepare: false,

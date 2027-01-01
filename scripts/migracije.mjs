@@ -1,9 +1,10 @@
 // Pokreće nove SQL datoteke iz /migracije, redom i samo jednom.
 import fs from 'node:fs';
 import postgres from 'postgres';
+import { adresaBaze } from '../lib/veza.mjs';
 // Probne (preview) verzije ne smiju mijenjati pravu bazu.
 if (process.env.VERCEL_ENV === 'preview') { console.log('Probna verzija: migracije se preskaču.'); process.exit(0); }
-const url = process.env.DATABASE_URL || process.env.POSTGRES_URL_NON_POOLING || process.env.POSTGRES_URL;
+const url = adresaBaze('DATABASE_URL', 'POSTGRES_URL_NON_POOLING', 'POSTGRES_URL');
 if (!url) { console.error('Nedostaje veza s bazom: u Vercelu povežite Supabase (Storage) ili upišite DATABASE_URL.'); process.exit(1); }
 const sql = postgres(url, { max: 1, prepare: false, onnotice() {} });
 try {
