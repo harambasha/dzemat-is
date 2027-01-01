@@ -39,7 +39,7 @@ export async function prijava(o: O) {
   return uhvati(async () => {
     const email = t(o.email).toLowerCase(), neuspjeh = await A.provjeriPokusaje('e:' + email);
     const [k] = await baza()`select * from korisnici where email = ${email} and aktivan`;
-    if (!(await A.provjeriLozinku(t(o.lozinka), k?.lozinka))) { await neuspjeh(); throw new Greska('Email ili lozinka nisu tačni.'); }
+    if (!(await A.provjeriLozinku(t(o.lozinka), k?.lozinka))) { await neuspjeh(); throw new Greska('Korisničko ime ili lozinka nisu tačni.'); }
     await A.otvoriSesiju(baza(), k.id);
   });
 }
@@ -47,7 +47,7 @@ export async function odjava() { await A.zatvoriSesiju(); return { ok: true as c
 export async function pocetak(o: O) {
   return uhvati(async () => {
     A.dovoljna(t(o.lozinka));
-    if (!t(o.ime) || !/^\S+@\S+\.\S+$/.test(t(o.email))) throw new Greska('Upišite ime i ispravan email.');
+    if (!t(o.ime) || !/^\S{3,120}$/.test(t(o.email))) throw new Greska('Upišite ime i korisničko ime bez razmaka (najmanje 3 znaka).');
     const loz = await napraviLozinku(t(o.lozinka));
     const id = await transakcija(async (tx) => {
       await tx`select pg_advisory_xact_lock(5511)`;
@@ -69,6 +69,17 @@ export async function postaviLozinku(token: string, lozinka: string) {
     await A.otvoriSesiju(baza(), k.id);
   });
 }
+export async function promijeniLozinku(o: O) {
+  return uhvati(async () => {
+    const k = await A.traziRadnju('pregled'), neuspjeh = await A.provjeriPokusaje('e:' + k.email);
+    const [x] = await baza()`select lozinka from korisnici where id = ${k.id}`;
+    if (!(await A.provjeriLozinku(t(o.stara), x?.lozinka))) { await neuspjeh(); throw new Greska('Sadašnja lozinka nije tačna.'); }
+    A.dovoljna(t(o.nova));
+    await baza()`update korisnici set lozinka = ${await napraviLozinku(t(o.nova))} where id = ${k.id}`;
+    await baza()`delete from sesije where korisnik_id = ${k.id}`;
+    await A.otvoriSesiju(baza(), k.id);
+  });
+}
 async function link(tx: Tx, id: number) {
   const tok = noviToken();
   await tx`update korisnici set poziv_hash = ${hash(tok)}, poziv_do = now() + interval '7 days' where id = ${id}`;
@@ -77,7 +88,7 @@ async function link(tx: Tx, id: number) {
 }
 export async function dodajKorisnika(o: O) {
   return radi('admin', async (tx, k) => {
-    if (!t(o.ime) || !/^\S+@\S+\.\S+$/.test(t(o.email))) throw new Greska('Upišite ime i ispravan email.');
+    if (!t(o.ime) || !/^\S{3,120}$/.test(t(o.email))) throw new Greska('Upišite ime i korisničko ime bez razmaka (najmanje 3 znaka).');
     if (!['admin', 'unos', 'pregled'].includes(t(o.uloga))) throw new Greska('Izaberite ulogu.');
     const [n] = await tx`insert into korisnici (ime, email, uloga) values (${t(o.ime, 80)}, ${t(o.email).toLowerCase()}, ${t(o.uloga)}) returning id`;
     await P.zapisi(tx, k, 'dodan korisnik', 'korisnici', n.id, `${t(o.ime)} · ${t(o.uloga)}`);

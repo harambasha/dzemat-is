@@ -10,7 +10,7 @@ Next.js na Vercelu, PostgreSQL i privatna pohrana slika na Supabaseu (Frankfurt)
 2. U projektu otvorite **Storage** i povežite postojeći Supabase projekat `dzemat-is`, samo za okruženje Production. Time se upisuju `POSTGRES_URL`, `SUPABASE_URL` i `SUPABASE_SERVICE_ROLE_KEY`.
 3. Pokrenite **Redeploy**. Tabele se prave same.
 4. Odmah otvorite aplikaciju i napravite prvog administratora. Ko prvi otvori nalog, taj je administrator; poslije toga ta stranica više ne radi.
-5. **Više → Postavke → Uvoz**: učitajte `vazife_uvoz.json`, uporedite zbirove s papirom i potvrdite. Zatim učitajte 20 fotografija spiskova.
+5. **Više → Postavke → Uvoz**: učitajte `podaci_dzemata.zip` (spisak i fotografije), uporedite zbirove s papirom i potvrdite.
 6. Blagajnik rješava ekran **Za provjeru**. Na kraju upišite početna stanja računa i namjena i kliknite **Završi sređivanje**.
 
 Ako ne koristite povezivanje kroz Storage, varijable su opisane u `.env.example`.
