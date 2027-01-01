@@ -11,4 +11,3 @@ export async function provjeriLozinku(p: string, zapis: string | null | undefine
   return timingSafeEqual(await scrypt(p.normalize(), Buffer.from(so, 'hex'), 64), Buffer.from(h, 'hex')) && !!zapis;
 }
 export function dovoljna(p: string) { if (p.length < 10) throw new Greska('Lozinka treba imati najmanje 10 znakova.'); if (p.length > 200) throw new Greska('Lozinka je preduga.'); }
-export function isto(a: string, b: string) { return timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b))); }

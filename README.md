@@ -8,11 +8,10 @@ Next.js na Vercelu, PostgreSQL i privatna pohrana slika na Supabaseu (Frankfurt)
 
 1. U Vercelu uvezite ovaj repozitorij kao projekat.
 2. U projektu otvorite **Storage** i povežite postojeći Supabase projekat `dzemat-is`, samo za okruženje Production. Time se upisuju `POSTGRES_URL`, `SUPABASE_URL` i `SUPABASE_SERVICE_ROLE_KEY`.
-3. U **Settings → Environment Variables** dodajte `SETUP_KEY`: dug ključ koji sami izmislite.
-4. Pokrenite **Redeploy**. Tabele se prave same.
-5. Otvorite aplikaciju i napravite prvog administratora pomoću `SETUP_KEY`. Poslije toga ta stranica više ne radi.
-6. **Više → Postavke → Uvoz**: učitajte `vazife_uvoz.json`, uporedite zbirove s papirom i potvrdite. Zatim učitajte 20 fotografija spiskova.
-7. Blagajnik rješava ekran **Za provjeru**. Na kraju upišite početna stanja računa i namjena i kliknite **Završi sređivanje**.
+3. Pokrenite **Redeploy**. Tabele se prave same.
+4. Odmah otvorite aplikaciju i napravite prvog administratora. Ko prvi otvori nalog, taj je administrator; poslije toga ta stranica više ne radi.
+5. **Više → Postavke → Uvoz**: učitajte `vazife_uvoz.json`, uporedite zbirove s papirom i potvrdite. Zatim učitajte 20 fotografija spiskova.
+6. Blagajnik rješava ekran **Za provjeru**. Na kraju upišite početna stanja računa i namjena i kliknite **Završi sređivanje**.
 
 Ako ne koristite povezivanje kroz Storage, varijable su opisane u `.env.example`.
 

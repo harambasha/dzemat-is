@@ -5,7 +5,7 @@ import { baza, transakcija, type Tx } from '@/lib/db';
 import { Greska } from '@/lib/greska';
 import { danas, ovaGodina, procitajIznos } from '@/lib/format';
 import * as A from '@/lib/auth';
-import { hash, isto, napraviLozinku, noviToken } from '@/lib/lozinka';
+import { hash, napraviLozinku, noviToken } from '@/lib/lozinka';
 import * as P from '@/lib/poslovi/porodice';
 import * as N from '@/lib/poslovi/novac';
 import * as U from '@/lib/poslovi/uvoz';
@@ -46,10 +46,6 @@ export async function prijava(o: O) {
 export async function odjava() { await A.zatvoriSesiju(); return { ok: true as const, v: null }; }
 export async function pocetak(o: O) {
   return uhvati(async () => {
-    const kljuc = process.env.SETUP_KEY;
-    if (!kljuc || kljuc.length < 8) throw new Greska('U Vercelu nije postavljen SETUP_KEY (najmanje 8 znakova).');
-    const neuspjeh = await A.provjeriPokusaje('pocetak');
-    if (!isto(t(o.kljuc), kljuc)) { await neuspjeh(); throw new Greska('Ključ za postavljanje nije tačan.'); }
     A.dovoljna(t(o.lozinka));
     if (!t(o.ime) || !/^\S+@\S+\.\S+$/.test(t(o.email))) throw new Greska('Upišite ime i ispravan email.');
     const loz = await napraviLozinku(t(o.lozinka));
