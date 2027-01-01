@@ -1,0 +1,22 @@
+import { randomUUID } from 'node:crypto';
+import { traziRadnju } from '@/lib/auth';
+import { baza } from '@/lib/db';
+import { Greska } from '@/lib/greska';
+import { istiIzvor, odgovor } from '@/lib/http';
+import { obrisi, spremi } from '@/lib/pohrana';
+export const POST = (r: Request) => odgovor(async () => {
+  istiIzvor(r);
+  const k = await traziRadnju('unos'), f = (await r.formData());
+  const d = f.get('slika'), izvorna = String(f.get('izvorna') ?? '');
+  if (!(d instanceof File) || d.size > 4 * 1024 * 1024) throw new Greska('Slika je veća od 4 MB.');
+  if (izvorna && (k.uloga !== 'admin' || !/^IMG_\d+\.jpe?g$/i.test(izvorna))) throw new Greska('Naziv fotografije spiska nije ispravan.');
+  const b = Buffer.from(await d.arrayBuffer());
+  const tip = b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b.subarray(0, 5).toString() === '%PDF-' ? 'application/pdf' : null;
+  if (!tip) throw new Greska('Dozvoljene su slike i PDF.');
+  const sql = baza(), id = randomUUID(), p = `${id}.${tip === 'image/jpeg' ? 'jpg' : 'pdf'}`;
+  await spremi(p, b, tip);
+  const stare = izvorna ? await sql`delete from prilozi where izvorna = ${izvorna} returning putanja` : await sql`delete from prilozi where uplata_id is null and transakcija_id is null and izvorna is null and kreiran < now() - interval '1 day' returning putanja`;
+  await sql`insert into prilozi (id, izvorna, putanja, tip, velicina, korisnik_id) values (${id}, ${izvorna || null}, ${p}, ${tip}, ${b.length}, ${k.id})`;
+  await Promise.all(stare.map((s) => obrisi(s.putanja)));
+  return Response.json({ id, tip });
+});

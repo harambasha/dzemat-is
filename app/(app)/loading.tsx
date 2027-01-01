@@ -1,0 +1,1 @@
+export default function Ucitavanje() { return <><div className="traka"><div /></div><div className="sadrzaj" aria-label="Učitavam">{[1, 2, 3, 4].map((i) => <div key={i} className="kostur" />)}</div></>; }

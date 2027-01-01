@@ -1,0 +1,21 @@
+import writeExcelFile from 'write-excel-file/node';
+import { traziRadnju } from '@/lib/auth';
+import { baza } from '@/lib/db';
+import { filterIzvjestaja } from '@/lib/filteri';
+import { danas, ovaGodina } from '@/lib/format';
+import { datoteka, ime, odgovor } from '@/lib/http';
+import { pdfIzvjestaj } from '@/lib/pdf';
+import { izvjestaj } from '@/lib/poslovi/izvjestaji';
+import { postavke } from '@/lib/poslovi/upiti';
+export const maxDuration = 60;
+export const GET = (r: Request, { params }: { params: Promise<{ vrsta: string }> }) => odgovor(async () => {
+  await traziRadnju('pregled');
+  const { vrsta } = await params, s = Object.fromEntries(new URL(r.url).searchParams), sql = baza();
+  const [iz, p] = await Promise.all([izvjestaj(sql, vrsta, filterIzvjestaja(s, ovaGodina(), danas())), postavke(sql)]);
+  const naziv = `${ime(iz.naslov)}-${danas()}`;
+  if (s.format !== 'xlsx') return datoteka(pdfIzvjestaj(iz, { naziv: p.naziv_dzemata, logo: p.logo }, p.sredjivanje === 'da'), 'application/pdf', naziv + '.pdf', s.preuzmi === '1');
+  const red = (c: (string | number | null)[], b = false) => iz.kolone.map((k, i) => ({ value: c[i] ?? undefined, ...(typeof c[i] === 'number' ? { format: k.tip === 'km' ? '#,##0.00' : '0' } : {}), ...(b ? { fontWeight: 'bold' as const } : {}) }));
+  const d = [[{ value: p.naziv_dzemata, fontWeight: 'bold' as const }], [{ value: iz.naslov, fontWeight: 'bold' as const, fontSize: 14 }], [{ value: iz.podnaslov }], [], iz.kolone.map((k) => ({ value: k.naziv + (k.tip === 'km' ? ' (KM)' : ''), fontWeight: 'bold' as const, backgroundColor: '#0b5d44', textColor: '#ffffff' })), ...iz.redovi.map((x) => red(x)), ...(iz.zbir ? [red(iz.zbir, true)] : [])];
+  const b = await writeExcelFile(d as never, { columns: iz.kolone.map((k) => ({ width: Math.round((k.sirina ?? 1.1) * 12) })) } as never).toBuffer();
+  return datoteka(new Uint8Array(b), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', naziv + '.xlsx', true);
+});
