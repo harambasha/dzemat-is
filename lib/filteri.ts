@@ -15,8 +15,8 @@ export function filterNovca(p: Param, od: string, doD: string): FNovac {
   return { q: jedan(p, 'q').slice(0, 80), od: datum(jedan(p, 'od'), od), do: datum(jedan(p, 'do'), doD), smjer: jedan(p, 'smjer'), vrsta: cijeli(jedan(p, 'vrsta'), 0), namjena: cijeli(jedan(p, 'namjena'), 0), racun: cijeli(jedan(p, 'racun'), 0),
     storno: jedan(p, 'storno') === '1', prilog: jedan(p, 'prilog'), ceka: jedan(p, 'ceka') === '1', str: cijeli(jedan(p, 'str'), 1, 1), po: 50 };
 }
-export type FIzv = { god: number; od: string; do: string; pod: number; id: number; min: number; zbir: boolean; clan: FClan };
+export type FIzv = { god: number; dog: number; od: string; do: string; pod: number; id: number; min: number; zbir: boolean; clan: FClan };
 export function filterIzvjestaja(p: Param, godina: number, danas: string): FIzv {
-  return { god: cijeli(jedan(p, 'god'), godina, 1990, 2100), od: datum(jedan(p, 'od'), `${godina}-01-01`), do: datum(jedan(p, 'do'), danas), pod: cijeli(jedan(p, 'pod'), 0), id: cijeli(jedan(p, 'id'), 0), min: cijeli(jedan(p, 'min'), 1, 1, 50), zbir: jedan(p, 'zbir') === '1', clan: filterClanova(p, godina) };
+  return { god: cijeli(jedan(p, 'god'), godina, 1990, 2100), dog: cijeli(jedan(p, 'dog'), godina - 1, 1990, 2100), od: datum(jedan(p, 'od'), `${godina}-01-01`), do: datum(jedan(p, 'do'), danas), pod: cijeli(jedan(p, 'pod'), 0), id: cijeli(jedan(p, 'id'), 0), min: cijeli(jedan(p, 'min'), 1, 1, 50), zbir: jedan(p, 'zbir') === '1', clan: filterClanova(p, godina) };
 }
 export const upit = (o: Record<string, unknown>) => { const s = new URLSearchParams(); for (const [k, v] of Object.entries(o)) if (v !== '' && v != null && v !== false && v !== 0) s.set(k, v === true ? '1' : String(v)); return s.toString(); };

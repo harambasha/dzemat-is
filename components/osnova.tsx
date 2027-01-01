@@ -32,14 +32,14 @@ export function List({ dugme, naslov, children, klasa = 'dugme', otvoren, zatvor
   return <>{dugme && <button type="button" className={klasa} onClick={() => setO(true)}>{dugme}</button>}
     <dialog ref={r} className="list" aria-labelledby={id} onClose={z} onClick={(e) => { if (e.target === r.current) z(); }}>{ot && <div className="list-u"><div className="rucka" /><header><h2 id={id}>{naslov}</h2><button type="button" className="krug" aria-label="Zatvori" onClick={z}><Ikona n="x" v={20} /></button></header>{children(z)}</div>}</dialog></>;
 }
-type Polje = { n: string; oznaka: string; tip?: 'text' | 'iznos' | 'date' | 'tel' | 'email' | 'password' | 'izbor' | 'da' | 'dugo' | 'broj'; izbor?: { v: string | number; t: string }[]; obavezno?: boolean; pomoc?: string; ac?: string };
+type Polje = { n: string; oznaka: string; tip?: 'text' | 'iznos' | 'date' | 'tel' | 'email' | 'password' | 'izbor' | 'da' | 'dugo' | 'broj'; izbor?: { v: string | number; t: string }[]; obavezno?: boolean; pomoc?: string; ac?: string; prazno?: string };
 export type { Polje };
 export function PoljeUnosa({ p, v, set }: { p: Polje; v: unknown; set: (v: unknown) => void }) {
   const id = useId(), pomoc = p.pomoc && <small id={id + 'p'}>{p.pomoc}</small>;
   if (p.tip === 'da') return <label className="prekidac"><span>{p.oznaka}{pomoc}</span><input type="checkbox" role="switch" checked={!!v} onChange={(e) => set(e.target.checked)} /></label>;
   const z = { id, required: p.obavezno, 'aria-describedby': p.pomoc ? id + 'p' : undefined, value: String(v ?? ''), onChange: (e: { target: { value: string } }) => set(e.target.value) };
   return <div className="polje"><label htmlFor={id}>{p.oznaka}</label>
-    {p.tip === 'izbor' ? <select {...z}><option value="" disabled={p.obavezno}>{p.obavezno ? 'Izaberite' : '—'}</option>{p.izbor!.map((i) => <option key={i.v} value={i.v}>{i.t}</option>)}</select>
+    {p.tip === 'izbor' ? <select {...z}><option value="" disabled={p.obavezno}>{p.obavezno ? 'Izaberite' : p.prazno ?? '—'}</option>{p.izbor!.map((i) => <option key={i.v} value={i.v}>{i.t}</option>)}</select>
       : p.tip === 'dugo' ? <textarea rows={3} {...z} />
         : <input {...z} type={p.tip === 'iznos' || p.tip === 'broj' ? 'text' : p.tip ?? 'text'} inputMode={p.tip === 'iznos' ? 'decimal' : p.tip === 'broj' ? 'numeric' : undefined} autoComplete={p.ac ?? 'off'} />}{pomoc}</div>;
 }

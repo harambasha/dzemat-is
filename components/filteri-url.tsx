@@ -22,5 +22,5 @@ export function CipIzbor({ n, sve, izbor }: { n: string; sve: string; izbor: [st
 export function IzvFilter({ polja, pocetno }: { polja: Polje[]; pocetno: Record<string, string> }) {
   const { idi } = useUrl(), [o, setO] = useState(pocetno), t = useRef<ReturnType<typeof setTimeout>>(undefined); useEffect(() => () => clearTimeout(t.current), []);
   if (!polja.length) return null;
-  return <div className="kartica" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))' }}>{polja.map((p) => <PoljeUnosa key={p.n} p={p} v={p.tip === 'da' ? o[p.n] === '1' : o[p.n]} set={(v) => { const n = { ...o, [p.n]: p.tip === 'da' ? (v ? '1' : '') : String(v) }; setO(n); clearTimeout(t.current); t.current = setTimeout(() => idi(n), p.tip === 'broj' ? 600 : 150); }} />)}</div>;
+  return <div className="kartica" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))' }}>{polja.map((p) => <div key={p.n} style={{ display: 'grid', minWidth: 0, ...(p.tip === 'izbor' || p.tip === 'da' ? { gridColumn: '1 / -1' } : {}) }}><PoljeUnosa p={p} v={p.tip === 'da' ? o[p.n] === '1' : o[p.n]} set={(v) => { const n = { ...o, [p.n]: p.tip === 'da' ? (v ? '1' : '') : String(v) }; setO(n); clearTimeout(t.current); t.current = setTimeout(() => idi(n), p.tip === 'broj' ? 600 : 150); }} /></div>)}</div>;
 }

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 import { datumBs, km, vrijemeBs } from './format';
-import { ispisi } from './ispis';
+import { desno, ispisi } from './ispis';
 import type { Izvjestaj } from './poslovi/izvjestaji';
 
 const ZEL: [number, number, number] = [11, 93, 68], ZLATO: [number, number, number] = [184, 145, 62], SIVO: [number, number, number] = [95, 105, 100];
@@ -35,11 +35,11 @@ export function pdfIzvjestaj(iz: Izvjestaj, dz: Dz, sredjivanje: boolean): Uint8
   autoTable(d, {
     startY: y + 1, margin: { left: 14, right: 14, top: 16, bottom: 18 },
     head: [iz.kolone.map((k) => k.naziv + (k.tip === 'km' ? ' (KM)' : ''))], body: iz.redovi.map((r) => r.map((c, i) => ispisi(c, iz.kolone[i]))),
-    foot: iz.zbir ? [iz.zbir.map((c, i) => ispisi(c, iz.kolone[i]))] : undefined, showFoot: 'lastPage',
+    foot: iz.zbir ? [iz.zbir.map((c, i) => ispisi(c, iz.kolone[i], true))] : undefined, showFoot: 'lastPage',
     theme: 'plain', styles: { font: 'L', fontSize: 9, cellPadding: { top: 1.7, bottom: 1.7, left: 1.6, right: 1.6 }, textColor: [25, 32, 29], lineColor: [222, 226, 220], lineWidth: { bottom: 0.15 }, overflow: 'linebreak' },
     headStyles: { fillColor: ZEL, textColor: 255, fontStyle: 'bold', fontSize: 8.5 }, footStyles: { fontStyle: 'bold', fillColor: [240, 244, 238], lineColor: ZLATO, lineWidth: { top: 0.4 } },
     columnStyles: Object.fromEntries(iz.kolone.map((k, i) => [i, { cellWidth: ((k.sirina ?? 1.1) / uk) * (w - 28) }])),
-    didParseCell: (c) => { if (iz.kolone[c.column.index]?.tip) c.cell.styles.halign = 'right'; if (c.section === 'body' && pod.has(c.row.index)) c.cell.styles.fontStyle = 'bold'; },
+    didParseCell: (c) => { const i = c.column.index, k = iz.kolone[i]; if (k && desno(k)) c.cell.styles.halign = 'right'; else if (i > 0 && desno(iz.kolone[i - 1])) c.cell.styles.cellPadding = { top: 1.7, bottom: 1.7, left: 5, right: 1.6 }; if (c.section === 'body' && pod.has(c.row.index)) c.cell.styles.fontStyle = 'bold'; },
   });
   const n = d.getNumberOfPages();
   for (let i = 1; i <= n; i++) { d.setPage(i); d.setFont('L', 'normal').setFontSize(8).setTextColor(...SIVO).text(`Izrađeno ${vrijemeBs(new Date())}`, 14, h - 9); d.text(`Strana ${i} od ${n}`, w - 14, h - 9, { align: 'right' }); }
